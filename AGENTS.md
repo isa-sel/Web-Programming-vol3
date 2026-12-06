@@ -27,14 +27,20 @@ The application should allow users to:
 ## Project structure
 ```text
 frontend/
-  index.html
+  index.html           libraries (CDN), then utils, page scripts and app.js
   assets/
     css/
     images/
     js/
-  views/
-  services/
+      app.js           spapp routes, login guard, role classes on <body>
+      pages/           one XxxPage object per view (xxx-page.js)
+  views/               markup only, no data
+  services/            empty until Milestone 5 (frontend MVC)
   utils/
+    config.js          Constants (API_BASE_URL, role names, token key)
+    auth.js            token storage, decoded user, role checks, logout
+    rest-client.js     the only $.ajax; Authorization header, 401/403 handling
+    utils.js           escaping, forms, DataTables, modals, dates, labels
 
 backend/
   index.php            FlightPHP entry point: services, error handler, routes, Flight::start()
@@ -48,6 +54,7 @@ backend/
     exceptions.php     HttpException and its 400/401/403/404/503 children
     Validator.php      reusable validation methods
     Logger.php         writes backend/logs/info.log and error.log
+    Roles.php          the role names: admin, manager, user
   public/
     v1/docs/
       index.html       Swagger UI
@@ -67,6 +74,10 @@ backend/
       MatchDao.php
       StandingDao.php
     middleware/
+      AuthMiddleware.php        JWT check, 401; puts the user in Flight::get('user')
+      RoleMiddleware.php        role check, 403
+      RequestLogMiddleware.php  one info.log line per request
+      ErrorMiddleware.php       JSON error answers; logs 401/403/404/500
   logs/
 
 database/
@@ -94,6 +105,10 @@ README.md
 11. Values the server calculates (standings `played` and `points`, password hashes) are never taken from the request.
 12. Every route has exactly one matching OpenAPI operation in `backend/public/v1/docs/paths/`; change both in the same commit.
 13. The external API (Open-Meteo weather) is called only from `WeatherService`, with a timeout; failures are logged and answered with 503.
+14. Only `GET /`, `POST /auth/register` and `POST /auth/login` are public. All other routes are inside the `Flight::group` with `AuthMiddleware` in `backend/index.php`; `/auth/me` adds `AuthMiddleware` itself. Write routes add `RoleMiddleware` with the allowed roles from `Roles`.
+15. The current user always comes from the token (`Flight::get('user')`), never from the request body. Registration always gives the `user` role, and `/auth/me` can change only the own name and password.
+16. Frontend: only `rest-client.js` calls `$.ajax`; pages never build the `Authorization` header themselves. Hiding a button by role (`.admin-only`, `.staff-only`, `.member-only`, `.guest-only`) is only convenience, and the backend must still check every permission.
+17. Every value from the API that is put into HTML goes through `Utils.escape`. Element ids must be unique across `index.html` and all views, because spapp loads every view into the same page.
 
 ## Naming conventions
 - JavaScript: camelCase
@@ -123,6 +138,8 @@ Milestone 3 services extend `backend/rest/services/BaseService.php`, receive the
 - JWT must be used for authentication/authorization.
 - At least two user roles must exist.
 - Protected routes must validate tokens and enforce role-based access.
+- Roles (Milestone 4): `admin` has full access; `manager` adds, edits and deletes teams and matches; `user` only reads. Users, roles, players, venues and standings are changed only by admins. Every logged-in user can read and change their own name and password through `/auth/me`.
+- `JWT_SECRET` and `JWT_EXPIRATION` come from the configuration class; the real secret lives only in the private `backend/config/config.php`.
 
 ## API and documentation requirements
 - The backend API must be documented using OpenAPI/Swagger.

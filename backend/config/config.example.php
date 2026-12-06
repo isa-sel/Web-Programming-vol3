@@ -57,4 +57,21 @@ final class Config
     {
         return (int) self::environment('WEATHER_TIMEOUT_SECONDS', '5');
     }
+
+    /*
+     * ---------- Authentication (JWT) ----------
+     * JWT_SECRET signs every token: anybody who knows it can create a valid token for any user.
+     * In your own config.php use a random string of at least 32 characters, for example the output of
+     *     php -r "echo bin2hex(random_bytes(32));"
+     */
+    public static function JWT_SECRET(): string
+    {
+        return self::environment('JWT_SECRET', 'change-me-to-a-long-random-string-of-at-least-32-characters');
+    }
+
+    /** How long a token is valid, in seconds (24 hours). Without an expiry a stolen token works forever. */
+    public static function JWT_EXPIRATION(): int
+    {
+        return (int) self::environment('JWT_EXPIRATION', (string) (60 * 60 * 24));
+    }
 }

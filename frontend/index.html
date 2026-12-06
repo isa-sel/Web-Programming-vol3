@@ -1,101 +1,135 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="bs">
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rukometni Centar</title>
+
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <!-- Bootstrap and other styles -->
+    <!-- Bootstrap 4, Font Awesome, DataTables (Bootstrap 4 styling), Toastr -->
     <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.datatables.net/2.1.8/css/dataTables.bootstrap4.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/2.1.4/toastr.min.css">
+    <!-- SPApp + our styles -->
     <link rel="stylesheet" href="assets/css/spapp.css">
     <link rel="stylesheet" href="assets/css/style.css">
-    <title>Rukometni Centar</title>
-    
   </head>
   <body>
     <nav class="navbar navbar-expand-lg navbar-light">
-        <div class="container">
-          <a class="navbar-brand" href="#home">RC</a>
-          <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#spapNavbar" aria-controls="spapNavbar" aria-expanded="false" aria-label="Toggle navigation">
-            <span class="navbar-toggler-icon"></span>
-          </button>
-          <div class="collapse navbar-collapse" id="spapNavbar">
-            <ul class="navbar-nav mr-auto">
-              <li class="nav-item">
-                <a class="nav-link" href="#home">Home</a>
-              </li>
-              <li class="nav-item">
-                <a class="nav-link" href="#teams">Teams</a>
-              </li>
-              <li class="nav-item">
-                <a class="nav-link" href="#players">Players</a>
-              </li>
-              <li class="nav-item">
-                <a class="nav-link" href="#matches">Matches</a>
-              </li>
-              <li class="nav-item">
-                <a class="nav-link" href="#standings">Tabela</a>
-              </li>
-              <li class="nav-item">
-                <a class="nav-link" href="#venues">Venues</a>
-              </li>
-            </ul>
-            <ul class="navbar-nav ml-auto">
-              <li class="nav-item">
-                <a class="nav-link" href="#login">Login</a>
-              </li>
-              <li class="nav-item">
-                <a class="nav-link" href="#register">Register</a>
-              </li>
-            </ul>
-          </div>
-        </div>
-      </nav>
+      <div class="container">
+        <a class="navbar-brand" href="#home">RC</a>
+        <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#spapNavbar" aria-controls="spapNavbar" aria-expanded="false" aria-label="Toggle navigation">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="spapNavbar">
+          <!-- Pages for logged-in users -->
+          <ul class="navbar-nav mr-auto member-only" id="main-nav">
+            <li class="nav-item"><a class="nav-link" href="#home">Početna</a></li>
+            <li class="nav-item"><a class="nav-link" href="#teams">Timovi</a></li>
+            <li class="nav-item"><a class="nav-link" href="#players">Igrači</a></li>
+            <li class="nav-item"><a class="nav-link" href="#matches">Utakmice</a></li>
+            <li class="nav-item"><a class="nav-link" href="#standings">Tabela</a></li>
+            <li class="nav-item"><a class="nav-link" href="#venues">Dvorane</a></li>
+            <li class="nav-item admin-only"><a class="nav-link" href="#users">Korisnici</a></li>
+          </ul>
 
+          <!-- Visitors -->
+          <ul class="navbar-nav ml-auto guest-only">
+            <li class="nav-item"><a class="nav-link" href="#login">Prijava</a></li>
+            <li class="nav-item"><a class="nav-link" href="#register">Registracija</a></li>
+          </ul>
+
+          <!-- The logged-in user (name and role come from the token) -->
+          <ul class="navbar-nav ml-auto member-only">
+            <li class="nav-item dropdown">
+              <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" id="user-menu" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                <span class="avatar avatar-sm mr-2" id="user-initials"></span>
+                <span id="user-name"></span>
+                <span class="badge badge-info ml-2" id="user-role"></span>
+              </a>
+              <div class="dropdown-menu dropdown-menu-right" aria-labelledby="user-menu">
+                <a class="dropdown-item" href="#profile"><i class="fas fa-user mr-2"></i>Moj profil</a>
+                <div class="dropdown-divider"></div>
+                <a class="dropdown-item" href="#" id="logout-link"><i class="fas fa-sign-out-alt mr-2"></i>Odjava</a>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </nav>
+
+    <!-- SPA views: every <section> is one page, loaded from views/. The LAST section is the default view. -->
     <main id="spapp" role="main">
-      <section id="home" data-load="views/home.html"></section>
+      <section id="login" data-load="views/login.html"></section>
+      <section id="register" data-load="views/register.html"></section>
       <section id="teams" data-load="views/teams.html"></section>
       <section id="players" data-load="views/players.html"></section>
       <section id="matches" data-load="views/matches.html"></section>
       <section id="standings" data-load="views/standings.html"></section>
       <section id="venues" data-load="views/venues.html"></section>
-      <section id="login" data-load="views/login.html"></section>
-      <section id="register" data-load="views/register.html"></section>
+      <section id="users" data-load="views/users.html"></section>
+      <section id="profile" data-load="views/profile.html"></section>
+      <section id="error_404" data-load="views/404.html"></section>
+      <section id="home" data-load="views/home.html"></section>
     </main>
 
     <footer class="text-center">
-        <div class="container">
-          <div class="row">
-            <div class="col-md-4 text-md-left mb-3 mb-md-0">
-              <h5 class="mb-3">Rukometni Centar</h5>
-              <p class="mb-0">Upravljanje rukometnom ligom</p>
-            </div>
-            <div class="col-md-4 mb-3 mb-md-0">
-              <h5 class="mb-3">Brzi linkovi</h5>
-              <ul class="list-unstyled">
-                <li><a href="#teams" class="text-white">Timovi</a></li>
-                <li><a href="#players" class="text-white">Igrači</a></li>
-                <li><a href="#matches" class="text-white">Utakmice</a></li>
-              </ul>
-            </div>
-            <div class="col-md-4 text-md-right">
-              <h5 class="mb-3">Kontakt</h5>
-              <p class="mb-0">info@rukometnicentar.com</p>
-            </div>
+      <div class="container">
+        <div class="row">
+          <div class="col-md-4 text-md-left mb-3 mb-md-0">
+            <h5 class="mb-3">Rukometni Centar</h5>
+            <p class="mb-0">Upravljanje rukometnom ligom</p>
           </div>
-          <div class="mt-4">
-            <p class="mb-0">&copy; 2025 Rukometni Centar. Sva prava zadržana.</p>
+          <div class="col-md-4 mb-3 mb-md-0">
+            <h5 class="mb-3">Brzi linkovi</h5>
+            <ul class="list-unstyled">
+              <li><a href="#teams" class="text-white">Timovi</a></li>
+              <li><a href="#players" class="text-white">Igrači</a></li>
+              <li><a href="#matches" class="text-white">Utakmice</a></li>
+            </ul>
+          </div>
+          <div class="col-md-4 text-md-right">
+            <h5 class="mb-3">Kontakt</h5>
+            <p class="mb-0">info@rukometnicentar.com</p>
           </div>
         </div>
+        <div class="mt-4">
+          <p class="mb-0">&copy; 2026 Rukometni Centar. Sva prava zadržana.</p>
+        </div>
+      </div>
     </footer>
 
+    <!-- Libraries -->
     <script src="assets/js/jquery.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.16.0/umd/popper.min.js"></script>
-    <script src="assets/js/jquery.spapp.min.js"></script>
-    <script src="assets/js/main.js"></script>
     <script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+    <script src="https://cdn.datatables.net/2.1.8/js/dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/2.1.8/js/dataTables.bootstrap4.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/2.1.4/toastr.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery.blockUI/2.70/jquery.blockUI.min.js"></script>
+
+    <!-- SPApp router -->
+    <script src="assets/js/jquery.spapp.min.js"></script>
+
+    <!-- Our application: infrastructure first, then one script per page, app.js last -->
+    <script src="utils/config.js"></script>
+    <script src="utils/auth.js"></script>
+    <script src="utils/rest-client.js"></script>
+    <script src="utils/utils.js"></script>
+    <script src="assets/js/pages/login-page.js"></script>
+    <script src="assets/js/pages/register-page.js"></script>
+    <script src="assets/js/pages/home-page.js"></script>
+    <script src="assets/js/pages/teams-page.js"></script>
+    <script src="assets/js/pages/players-page.js"></script>
+    <script src="assets/js/pages/matches-page.js"></script>
+    <script src="assets/js/pages/standings-page.js"></script>
+    <script src="assets/js/pages/venues-page.js"></script>
+    <script src="assets/js/pages/users-page.js"></script>
+    <script src="assets/js/pages/profile-page.js"></script>
+    <script src="assets/js/app.js"></script>
   </body>
 </html>

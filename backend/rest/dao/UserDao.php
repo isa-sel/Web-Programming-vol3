@@ -59,4 +59,31 @@ final class UserDao extends BaseDao
     {
         return $this->count_where(['role_id' => $roleId]);
     }
+
+    /**
+     * For login only: the user WITH the password hash and the name of the role,
+     * so the password can be checked and the role can be put into the token.
+     */
+    public function get_for_login(string $email): ?array
+    {
+        $sql = 'SELECT u.id, u.first_name, u.last_name, u.email, u.password_hash, u.role_id,
+                       u.is_active, u.created_at, r.name AS role
+                FROM users u
+                JOIN roles r ON r.id = u.role_id
+                WHERE u.email = :email';
+
+        return $this->query_unique($sql, ['email' => $email]);
+    }
+
+    /** One user with the name of the role, WITHOUT the password hash (for the profile and the token). */
+    public function get_with_role(int $id): ?array
+    {
+        $sql = 'SELECT u.id, u.first_name, u.last_name, u.email, u.role_id,
+                       u.is_active, u.created_at, r.name AS role
+                FROM users u
+                JOIN roles r ON r.id = u.role_id
+                WHERE u.id = :id';
+
+        return $this->query_unique($sql, ['id' => $id]);
+    }
 }

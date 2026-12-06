@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+/* Every logged-in user may read; only admins may create, edit and delete players. */
+
 Flight::route('GET /players', function () {
     Flight::json(Flight::player_service()->get_all());
 });
@@ -19,14 +21,14 @@ Flight::route('GET /players/@id:[0-9]+', function ($id) {
 Flight::route('POST /players', function () {
     $data = Flight::request()->data->getData();
     Flight::json(Flight::player_service()->add($data), 201);
-});
+})->addMiddleware(new RoleMiddleware([Roles::ADMIN]));
 
 Flight::route('PUT /players/@id:[0-9]+', function ($id) {
     $data = Flight::request()->data->getData();
     Flight::json(Flight::player_service()->update($id, $data));
-});
+})->addMiddleware(new RoleMiddleware([Roles::ADMIN]));
 
 Flight::route('DELETE /players/@id:[0-9]+', function ($id) {
     Flight::player_service()->delete($id);
     Flight::json(['message' => 'Player deleted.']);
-});
+})->addMiddleware(new RoleMiddleware([Roles::ADMIN]));
