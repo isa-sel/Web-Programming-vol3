@@ -174,3 +174,70 @@ How it was fixed:
 - The DAO smoke test still passes.
 - All endpoints were tested over HTTP through XAMPP, and `GET /teams/{id}` was executed with "Try it out" in Swagger UI.
 - The weather endpoint was tested with real data, with a timeout and with an error answer from the API; failures were written to `backend/logs/error.log`.
+
+## Milestone 4
+
+### Tools used
+
+- Claude Code (Claude desktop app, model Claude Opus 5.5, agent mode)
+
+### Main uses
+
+- Planning Milestone 4 from Labs 07-10 and the project requirements; the plan and the permission choices were approved before any code was written
+- Backend: JWT login and registration with firebase/php-jwt (`AuthService`, `AuthRoutes`), the JWT settings in the configuration class, and the `Roles` constants
+- Middleware in `backend/rest/middleware/`: token check (401), role check (403), request logging and error logging; role rules on every write route
+- OpenAPI: the bearer security scheme, 401/403 answers on every operation and the `/auth` endpoints
+- Frontend: `config.js`, `auth.js`, `rest-client.js`, `utils.js`, `app.js` and one page script per view, so every view loads its data from the API; DataTables, toastr and blockUI as in Lab 10
+- Testing every role in the browser and over HTTP, and updating `README.md` and `AGENTS.md`
+
+### Important prompts
+
+1. "admin full access, manager edits teams and matches, user read-only" - the roles, with the instruction to work on a `milestone4` branch, follow the labs, ask for permission and not commit anything.
+2. "I'd stick with choice A (and everything that will be compliant with the course instructions)" - login is required to read the data, managers do not manage players, and the Lab 10 libraries are used.
+3. "make it so that I can see the changes locally also and don't commit it since I have to commit it" - the work was done directly in the XAMPP project folder, and every commit was left to me.
+
+### Cases where AI output was not correct
+
+#### Case 1: A script emptied the Swagger path files
+To add the 401/403 answers to the seven `paths/*Paths.php` files, the agent ran a PHP one-liner from the shell. The shell changed the backslashes in the regular expression, `preg_replace_callback` returned `null`, and the script wrote empty files.
+
+How it was noticed:
+- `git diff` showed that the seven files had been emptied
+
+How it was fixed:
+- the files were restored with `git restore backend/public/v1/docs/paths/`. The script was written to a separate file outside the project, and it now refuses to write when the result is `null` or nothing was replaced.
+
+#### Case 2: Windows line endings broke an automatic edit
+The permission comment that was added at the top of every routes file was inserted with a pattern that expected `\n` line endings, but the files use `\r\n`, so nothing matched.
+
+How it was noticed:
+- the files were unchanged after the command
+
+How it was fixed:
+- the pattern now matches any line ending (`\R`) and keeps the file's own line endings. The new lines in `style.css` were also converted to the file's `\r\n` endings.
+
+#### Case 3: Two elements with the same id
+The role select in the user form on the Users page got the id `user-role`, which the navigation bar already uses for the role of the logged-in user. Because spapp loads every view into the same page, the list of roles was written into the navigation bar. The form's select stayed empty, and saving an edited user failed with "Field 'role_id' is required."
+
+How it was noticed:
+- while testing the Users page in the browser, the edit was not saved and the error message was shown
+
+How it was fixed:
+- the select was renamed to `user-role-select`. A check for duplicate ids across `index.html` and all views found no other duplicates, and a rule about unique ids was added to `AGENTS.md`.
+
+#### Case 4: The old name came back after a page reload
+After a user changed their name on the profile page, the menu showed the new name. The token still held the old one, though, so after a reload the menu showed the old name until the next login.
+
+How it was noticed:
+- the browser test compared the name in the menu with the name in the saved token
+
+How it was fixed:
+- `PUT /auth/me` now returns `{user, token}`, like login and registration. The profile page saves the new token, and the Swagger documentation was updated.
+
+### Review
+
+- Every route was tested over HTTP: without a token (401), with a changed, expired or foreign-signed token (401), with a role that is not allowed (403) and with an allowed one. Registration always gives the `user` role even when a `role_id` is sent, and `PUT /auth/me` ignores `email` and `role_id`.
+- In the browser, each of the three accounts was used: the admin added, edited and deleted a team, venue, player, match, standings row, user and role; the manager could change only teams and matches, saw no buttons elsewhere, and was sent away from the Users page; a newly registered user could only read and change their own profile. The weather window, logout, a broken token (back to login) and the mobile layout were checked too.
+- Swagger UI: **Authorize** with a token from `POST /auth/login`, then "Try it out" on `GET /teams` answered 200 with the `Authorization` header.
+- `info.log` and `error.log` were checked. Requests, logins, registrations, 401, 403, 404 and failed logins are written there, and no password or token appears in them.
+- Every test record was deleted again, the service and DAO tests still pass, and the OpenAPI documentation has exactly one operation for each of the 44 routes.

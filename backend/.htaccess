@@ -1,5 +1,9 @@
 RewriteEngine On
 
+# Apache (XAMPP) may hide the "Authorization: Bearer <token>" header from PHP - pass it on
+RewriteCond %{HTTP:Authorization} .
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
 # Code, configuration, logs and Composer packages are never served directly
 RewriteRule ^(config|logs|vendor|utils|rest)(?:/|$) - [F,L]
 

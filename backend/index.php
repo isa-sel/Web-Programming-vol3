@@ -2,10 +2,16 @@
 
 declare(strict_types=1);
 
-require __DIR__ . '/vendor/autoload.php'; // FlightPHP and swagger-php (installed by Composer)
+/*
+ * Entry point of the REST API:
+ *
+ *   request -> middleware -> route -> service -> DAO -> MySQL
+ */
+require __DIR__ . '/vendor/autoload.php'; // FlightPHP, swagger-php and firebase/php-jwt (installed by Composer)
 
 require_once __DIR__ . '/utils/exceptions.php';
 require_once __DIR__ . '/utils/Logger.php';
+require_once __DIR__ . '/utils/Roles.php';
 require_once __DIR__ . '/rest/services/RoleService.php';
 require_once __DIR__ . '/rest/services/UserService.php';
 require_once __DIR__ . '/rest/services/TeamService.php';
@@ -14,6 +20,12 @@ require_once __DIR__ . '/rest/services/VenueService.php';
 require_once __DIR__ . '/rest/services/MatchService.php';
 require_once __DIR__ . '/rest/services/StandingService.php';
 require_once __DIR__ . '/rest/services/WeatherService.php';
+require_once __DIR__ . '/rest/services/AuthService.php';
+
+require_once __DIR__ . '/rest/middleware/AuthMiddleware.php';
+require_once __DIR__ . '/rest/middleware/RoleMiddleware.php';
+require_once __DIR__ . '/rest/middleware/RequestLogMiddleware.php';
+require_once __DIR__ . '/rest/middleware/ErrorMiddleware.php';
 
 // Register every service ONCE; routes call e.g. Flight::team_service()
 Flight::register('role_service', 'RoleService');
@@ -24,66 +36,42 @@ Flight::register('venue_service', 'VenueService');
 Flight::register('match_service', 'MatchService');
 Flight::register('standing_service', 'StandingService');
 Flight::register('weather_service', 'WeatherService');
+Flight::register('auth_service', 'AuthService');
 
-/* ONE place that turns every exception into a JSON answer: {"error": "..."} */
-Flight::map('error', function (Throwable $e) {
-    if ($e instanceof HttpException) { // thrown by a service: 400, 404, 503, ...
-        $status = $e->get_status();
-        $message = $e->getMessage();
-    } else { // PDOException, a bug, ...
-        $status = 500;
-        $message = 'Something went wrong on the server. Please try again later.';
-        // The details go only to the error log, never to the client
-        Logger::error(sprintf(
-            '%s %s 500 %s: %s (%s:%d)',
-            Flight::request()->method,
-            Flight::request()->url,
-            get_class($e),
-            $e->getMessage(),
-            basename($e->getFile()),
-            $e->getLine()
-        ));
-    }
+/* ---------- Global middleware ---------- */
 
-    Flight::response()
-        ->clearBody()
-        ->status($status)
-        ->header('Content-Type', 'application/json; charset=utf-8')
-        ->write(json_encode(['error' => $message], JSON_UNESCAPED_UNICODE))
-        ->send();
+// 1. Request logging: every request -> backend/logs/info.log
+$requestLogger = new RequestLogMiddleware();
+Flight::before('start', function () use ($requestLogger) {
+    $requestLogger->before();
 });
 
-/* A URL that matches no route */
-Flight::map('notFound', function () {
-    Flight::response()
-        ->clearBody()
-        ->status(404)
-        ->header('Content-Type', 'application/json; charset=utf-8')
-        ->write(json_encode(['error' => 'Endpoint not found.']))
-        ->send();
-});
+// 2. Error handling: every exception -> {"error": "..."} with its status code (+ backend/logs/error.log)
+$errorHandler = new ErrorMiddleware();
+Flight::map('error', [$errorHandler, 'handle']);
+Flight::map('notFound', [$errorHandler, 'not_found']);
+Flight::map('methodNotFound', [$errorHandler, 'method_not_allowed']);
 
-/* A URL that exists, but not with this HTTP method (e.g. PUT /teams) */
-Flight::map('methodNotFound', function ($route) {
-    Flight::response()
-        ->clearBody()
-        ->status(405)
-        ->header('Content-Type', 'application/json; charset=utf-8')
-        ->header('Allow', implode(', ', $route->methods))
-        ->write(json_encode(['error' => 'Method not allowed. Allowed methods: ' . implode(', ', $route->methods) . '.']))
-        ->send();
-});
+/* ---------- Public routes (no token needed) ---------- */
 
 Flight::route('GET /', function () {
-    Flight::json(['app' => 'Rukometni Centar API', 'message' => 'The backend is running.']);
+    Flight::json(['app' => 'Rukometni Centar API', 'message' => 'The backend is running.', 'docs' => 'public/v1/docs/']);
 });
+require_once __DIR__ . '/rest/routes/AuthRoutes.php';
 
-require_once __DIR__ . '/rest/routes/RoleRoutes.php';
-require_once __DIR__ . '/rest/routes/UserRoutes.php';
-require_once __DIR__ . '/rest/routes/TeamRoutes.php';
-require_once __DIR__ . '/rest/routes/PlayerRoutes.php';
-require_once __DIR__ . '/rest/routes/VenueRoutes.php';
-require_once __DIR__ . '/rest/routes/MatchRoutes.php';
-require_once __DIR__ . '/rest/routes/StandingRoutes.php';
+/* ---------- Protected routes ----------
+ * AuthMiddleware runs before EVERY route in this group: written once, impossible to forget (401).
+ * Routes that change data also have ->addMiddleware(new RoleMiddleware([...])) in their file (403).
+ * Group middleware runs first, so a request without a token always gets 401, never 403.
+ */
+Flight::group('', function () {
+    require_once __DIR__ . '/rest/routes/RoleRoutes.php';
+    require_once __DIR__ . '/rest/routes/UserRoutes.php';
+    require_once __DIR__ . '/rest/routes/TeamRoutes.php';
+    require_once __DIR__ . '/rest/routes/PlayerRoutes.php';
+    require_once __DIR__ . '/rest/routes/VenueRoutes.php';
+    require_once __DIR__ . '/rest/routes/MatchRoutes.php';
+    require_once __DIR__ . '/rest/routes/StandingRoutes.php';
+}, [new AuthMiddleware()]);
 
 Flight::start(); // always the LAST line

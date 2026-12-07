@@ -5,6 +5,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/BaseService.php';
 require_once __DIR__ . '/../dao/UserDao.php';
 require_once __DIR__ . '/../dao/RoleDao.php';
+require_once __DIR__ . '/../../utils/Roles.php';
 
 class UserService extends BaseService
 {
@@ -14,7 +15,7 @@ class UserService extends BaseService
     protected array $fields = ['first_name', 'last_name', 'email', 'password', 'role_id', 'is_active'];
 
     /** The role of a new user when none is given. */
-    public const DEFAULT_ROLE = 'user';
+    public const DEFAULT_ROLE = Roles::USER;
 
     private $roleDao;
 
@@ -57,6 +58,31 @@ class UserService extends BaseService
         $this->dao->update((int) $id, $this->to_columns($data));
 
         return $this->get_by_id($id);
+    }
+
+    /**
+     * $currentUser is the logged-in user from the token (Flight::get('user')).
+     * Rule: an admin cannot delete their own account, so the league never loses its last login by accident.
+     */
+    public function delete($id, ?array $currentUser = null): void
+    {
+        $this->get_by_id($id);
+        if ($currentUser !== null && (int) $currentUser['id'] === (int) $id) {
+            throw new ValidationException('You cannot delete your own account.');
+        }
+        $this->dao->delete((int) $id);
+    }
+
+    /** The user with the name of the role, e.g. for the profile page. */
+    public function get_with_role($id): array
+    {
+        Validator::integer($id, 'id', 1);
+        $user = $this->dao->get_with_role((int) $id);
+        if ($user === null) {
+            throw new NotFoundException('User not found.');
+        }
+
+        return $user;
     }
 
     protected function validate(array $data, ?int $id = null): void

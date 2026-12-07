@@ -15,6 +15,13 @@ use OpenApi\Attributes as OA;
 )]
 #[OA\Server(url: API_BASE_URL, description: 'This server')]
 
+/*
+ * JWT authentication: the Authorize button of Swagger UI.
+ * Every endpoint needs the token unless it says security: [] (login, register and GET /).
+ */
+#[OA\SecurityScheme(securityScheme: 'bearerAuth', type: 'http', scheme: 'bearer', bearerFormat: 'JWT')]
+#[OA\OpenApi(security: [['bearerAuth' => []]])]
+
 /* ---------- Common ---------- */
 #[OA\Schema(
     schema: 'Error',
@@ -45,6 +52,62 @@ use OpenApi\Attributes as OA;
         ref: '#/components/schemas/Error',
         example: ['error' => 'Something went wrong on the server. Please try again later.']
     )
+)]
+
+#[OA\Response(
+    response: 'Unauthorized',
+    description: 'Missing, invalid or expired token (AuthMiddleware)',
+    content: new OA\JsonContent(ref: '#/components/schemas/Error', example: ['error' => 'Missing authentication token.'])
+)]
+#[OA\Response(
+    response: 'Forbidden',
+    description: 'Logged in, but the role may not do this (RoleMiddleware)',
+    content: new OA\JsonContent(ref: '#/components/schemas/Error', example: ['error' => 'You do not have permission to do this.'])
+)]
+
+/* ---------- Authentication ---------- */
+#[OA\Schema(
+    schema: 'LoginInput',
+    required: ['email', 'password'],
+    properties: [
+        new OA\Property(property: 'email', type: 'string', format: 'email', example: 'admin@rukometnicentar.com'),
+        new OA\Property(property: 'password', type: 'string', writeOnly: true, example: 'admin123')
+    ]
+)]
+#[OA\Schema(
+    schema: 'RegisterInput',
+    required: ['first_name', 'last_name', 'email', 'password'],
+    properties: [
+        new OA\Property(property: 'first_name', type: 'string', example: 'Ena'),
+        new OA\Property(property: 'last_name', type: 'string', example: 'Begić'),
+        new OA\Property(property: 'email', type: 'string', format: 'email', example: 'ena.begic@example.com'),
+        new OA\Property(property: 'password', type: 'string', writeOnly: true, description: '8 to 72 characters with a letter and a number', example: 'Rukomet2026'),
+        new OA\Property(property: 'password_confirm', type: 'string', writeOnly: true, description: 'Optional; must match password when sent', example: 'Rukomet2026')
+    ]
+)]
+#[OA\Schema(
+    schema: 'ProfileInput',
+    description: 'Only the name and the password can be changed; e-mail, role and active state are ignored.',
+    properties: [
+        new OA\Property(property: 'first_name', type: 'string', example: 'Amir'),
+        new OA\Property(property: 'last_name', type: 'string', example: 'Kovač'),
+        new OA\Property(property: 'password', type: 'string', writeOnly: true, nullable: true, description: 'Leave empty to keep the current password', example: 'NewPass2026'),
+        new OA\Property(property: 'password_confirm', type: 'string', writeOnly: true, nullable: true, example: 'NewPass2026')
+    ]
+)]
+#[OA\Schema(
+    schema: 'UserWithRole',
+    allOf: [new OA\Schema(ref: '#/components/schemas/User')],
+    properties: [
+        new OA\Property(property: 'role', type: 'string', enum: ['admin', 'manager', 'user'], example: 'user')
+    ]
+)]
+#[OA\Schema(
+    schema: 'AuthResponse',
+    properties: [
+        new OA\Property(property: 'user', ref: '#/components/schemas/UserWithRole'),
+        new OA\Property(property: 'token', type: 'string', description: 'JWT, valid for 24 hours. Send it as "Authorization: Bearer <token>".', example: 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...')
+    ]
 )]
 
 /* ---------- Roles ---------- */

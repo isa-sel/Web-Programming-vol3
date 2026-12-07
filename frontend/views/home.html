@@ -1,12 +1,12 @@
 <div class="home-section">
   <div class="container">
-    <h1>Dobrodošli u Rukometni Centar</h1>
+    <h1>Dobrodošli, <span id="home-user-name"></span></h1>
     <p>Upravljajte lokalnom rukometnom ligom lako i efikasno</p>
     <div class="row mt-4">
       <div class="col-md-8 offset-md-2">
-        <div class="d-flex justify-content-center">
-          <a href="#teams" class="btn btn-light btn-lg mx-2">Pregled timova</a>
-          <a href="#matches" class="btn btn-outline-light btn-lg mx-2">Raspored utakmica</a>
+        <div class="d-flex justify-content-center flex-wrap">
+          <a href="#teams" class="btn btn-light btn-lg m-2">Pregled timova</a>
+          <a href="#matches" class="btn btn-outline-light btn-lg m-2">Raspored utakmica</a>
         </div>
       </div>
     </div>
@@ -14,13 +14,14 @@
 </div>
 
 <div class="container mt-5">
+  <!-- Statistics: counted from the API data in home-page.js -->
   <div class="row">
     <div class="col-md-4 mb-4">
       <div class="card stats-card h-100">
         <div class="card-body">
           <i class="fas fa-users fa-3x mb-3 text-info"></i>
-          <div class="value">8</div>
-          <div class="label">Aktivnih timova</div>
+          <div class="value" id="home-team-count">–</div>
+          <div class="label">Timova</div>
         </div>
       </div>
     </div>
@@ -28,7 +29,7 @@
       <div class="card stats-card h-100">
         <div class="card-body">
           <i class="fas fa-calendar-alt fa-3x mb-3 text-info"></i>
-          <div class="value">24</div>
+          <div class="value" id="home-upcoming-count">–</div>
           <div class="label">Nadolazećih utakmica</div>
         </div>
       </div>
@@ -36,14 +37,14 @@
     <div class="col-md-4 mb-4">
       <div class="card stats-card h-100">
         <div class="card-body">
-          <i class="fas fa-trophy fa-3x mb-3 text-info"></i>
-          <div class="value">125</div>
+          <i class="fas fa-running fa-3x mb-3 text-info"></i>
+          <div class="value" id="home-player-count">–</div>
           <div class="label">Registrovanih igrača</div>
         </div>
       </div>
     </div>
   </div>
-  
+
   <div class="row mt-4">
     <div class="col-md-6 mb-4">
       <div class="card h-100">
@@ -51,29 +52,7 @@
           <h5 class="mb-0">Nadolazeće utakmice</h5>
         </div>
         <div class="card-body p-0">
-          <ul class="list-group list-group-flush">
-            <li class="list-group-item d-flex justify-content-between align-items-center">
-              <div>
-                <span class="badge badge-info mr-2">25. Mar</span>
-                RK Bosna vs HRK Izviđač
-              </div>
-              <small>18:00, Dvorana Skenderija</small>
-            </li>
-            <li class="list-group-item d-flex justify-content-between align-items-center">
-              <div>
-                <span class="badge badge-info mr-2">27. Mar</span>
-                RK Krivaja vs RK Sloboda
-              </div>
-              <small>19:30, Gradska dvorana Zavidovići</small>
-            </li>
-            <li class="list-group-item d-flex justify-content-between align-items-center">
-              <div>
-                <span class="badge badge-info mr-2">30. Mar</span>
-                ŽRK Hadžići vs ŽRK Goražde
-              </div>
-              <small>18:30, Sportska dvorana Hadžići</small>
-            </li>
-          </ul>
+          <ul class="list-group list-group-flush" id="home-upcoming"></ul>
         </div>
         <div class="card-footer text-center">
           <a href="#matches" class="btn btn-sm btn-outline-info">Pogledaj sve utakmice</a>
@@ -83,45 +62,24 @@
     <div class="col-md-6 mb-4">
       <div class="card h-100">
         <div class="card-header bg-info text-white">
-          <h5 class="mb-0">Najbolji igrači</h5>
+          <h5 class="mb-0">Vrh tabele <small id="home-season"></small></h5>
         </div>
         <div class="card-body p-0">
-          <ul class="list-group list-group-flush">
-            <li class="list-group-item d-flex justify-content-between align-items-center">
-              <div>
-                <span class="font-weight-bold">Admir Mehmedović</span>
-                <small class="d-block text-muted">RK Bosna</small>
-              </div>
-              <span class="badge badge-pill badge-info">45 golova</span>
-            </li>
-            <li class="list-group-item d-flex justify-content-between align-items-center">
-              <div>
-                <span class="font-weight-bold">Mario Perić</span>
-                <small class="d-block text-muted">HRK Izviđač</small>
-              </div>
-              <span class="badge badge-pill badge-info">42 golova</span>
-            </li>
-            <li class="list-group-item d-flex justify-content-between align-items-center">
-              <div>
-                <span class="font-weight-bold">Emir Preldžić</span>
-                <small class="d-block text-muted">RK Krivaja</small>
-              </div>
-              <span class="badge badge-pill badge-info">38 golova</span>
-            </li>
-          </ul>
+          <ul class="list-group list-group-flush" id="home-leaders"></ul>
         </div>
         <div class="card-footer text-center">
-          <a href="#players" class="btn btn-sm btn-outline-info">Pogledaj sve igrače</a>
+          <a href="#standings" class="btn btn-sm btn-outline-info">Pogledaj cijelu tabelu</a>
         </div>
       </div>
     </div>
   </div>
-  
-  <div class="card mt-4 mb-5">
-    <div class="card-body text-center py-5">
-      <h3 class="mb-4">Pridružite se rukometnoj zajednici</h3>
-      <p class="lead mb-4">Registrujte se danas i počnite upravljati timovima, igračima i utakmicama u vašoj ligi.</p>
-      <a href="#register" class="btn btn-info btn-lg px-5">Registrujte se odmah</a>
+
+  <div class="card mt-2 mb-5">
+    <div class="card-header bg-info text-white">
+      <h5 class="mb-0">Posljednji rezultati</h5>
+    </div>
+    <div class="card-body p-0">
+      <ul class="list-group list-group-flush" id="home-results"></ul>
     </div>
   </div>
 </div>

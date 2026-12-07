@@ -496,3 +496,50 @@ section p.lead {
     font-size: 0.9rem;
   }
 }
+
+/* ---------- Milestone 4: role-based UI ----------
+ * app.js puts logged-in, role-admin, role-manager or role-user on <body>.
+ * Hiding an element is only user experience; the backend still answers 403.
+ */
+body:not(.logged-in) .member-only,
+body.logged-in .guest-only,
+body:not(.role-admin) .admin-only,
+body:not(.role-admin):not(.role-manager) .staff-only {
+  display: none !important;
+}
+
+.avatar-sm {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #17a2b8;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.avatar-lg {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: #17a2b8;
+  color: #fff;
+  font-size: 1.75rem;
+  font-weight: 600;
+}
+
+.weather-value {
+  font-size: 2.5rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+table.dataTable td .btn {
+  white-space: nowrap;
+}
